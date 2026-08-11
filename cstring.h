@@ -1,4 +1,8 @@
-//clang -std=c23 main.c && ./a.out
+// CString.h
+// This header is a general purpose util header to use strings without allocating memory on the heap
+// Official Repo: https://github.com/Xaxurro/cstring
+// check it out to report bugs, or to see examples under `tests/`
+
 #pragma once
 #include <string.h>
 
@@ -95,7 +99,7 @@ static inline void vstring_remove_right(vstring* str, size_t size) {
 }
 
 //@func vstring_duplicate
-//@description creates a copy with `size` characters from the right of `str`
+//@description creates a copy of `str` with `str.size` characters 
 static inline vstring vstring_duplicate(vstring* str) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (str->size == 0) return VSTRING_EMPTY;
@@ -151,12 +155,13 @@ static inline vstring vstring_copy_after(vstring* str, size_t start, size_t size
 }
 
 //@func vstring_has_prefix
-//@desc checks if `str` starts with `prefix`
-//@return `true` if `prefix` size == 0
-//@return `false` if `str` size == 0
+//@desc checks if `str` starts with `prefix`, doesn't considers \0 a character and NULL as ""
+//@return `true` if match
+//@return `false` if mismatch
 static inline bool vstring_has_prefix(const vstring* str, const vstring* prefix) {
-	if (prefix->size == 0) return true;
-	if (str->size == 0) return false;
+	if (prefix == NULL || prefix->size == 0) return true;
+	if (str == NULL || str->size == 0) return false;
+	if (prefix->size > str->size) return false;
 	for (size_t i = 0; i < prefix->size; i++)
 		if (str->data[i] != prefix->data[i])
 			return false;
@@ -164,12 +169,13 @@ static inline bool vstring_has_prefix(const vstring* str, const vstring* prefix)
 }
 
 //@func vstring_has_suffix
-//@desc checks if `str` starts with `suffix`
-//@return `true` if `suffix` size == 0
-//@return `false` if `str` size == 0
+//@desc checks if `str` ends with `suffix`, doesn't considers \0 a character and NULL as ""
+//@return `true` if match
+//@return `false` if mismatch
 static inline bool vstring_has_suffix(vstring* str, vstring* suffix) {
-	if (suffix->size == 0) return true;
-	if (str->size == 0) return false;
+	if (suffix == NULL || suffix->size == 0) return true;
+	if (str == NULL || str->size == 0) return false;
+	if (suffix->size > str->size) return false;
 	for (size_t i = 0; i < suffix->size; i++)
 		if (str->data[str->size - suffix->size + i] != suffix->data[i])
 			return false;
@@ -178,16 +184,21 @@ static inline bool vstring_has_suffix(vstring* str, vstring* suffix) {
 
 //@func vstring_find
 //@return position of the first ocurrence of `search` inside of `str`
-//@return `CSTRING_ERROR_NOT_FOUND`
+//@return `CSTRING_ERROR_NOT_FOUND` if can't find it
 static inline size_t vstring_find_first(vstring* str, vstring* search) {
-	if (search->size == 0) return 0;
-	if (str->size == 0) return CSTRING_ERROR_NOT_FOUND;
+	if (search == NULL || search->size == 0) return 0;
+	if (str == NULL || str->size == 0) return CSTRING_ERROR_NOT_FOUND;
+	if (search->size > str->size) return CSTRING_ERROR_NOT_FOUND;
 	for (size_t i = 0; i < str->size; i++) {
 		if (str->data[i] == search->data[0]) {
-			for (size_t search_i = 0; search_i < search->size; search_i++) {
-				if (str->data[i] != search->data[search_i]) continue;
-			}
-			return i;
+			if (search->size == 1) return i;
+			bool is_valid = true;
+			for (size_t search_i = 0; search_i < search->size; search_i++) 
+				if (str->data[i + search_i] != search->data[search_i]) {
+					is_valid = false;
+					break;
+				}
+			if (is_valid) return i;
 		}
 	}
 	return CSTRING_ERROR_NOT_FOUND;
@@ -199,21 +210,35 @@ static inline bool bstring_is_full(const size_t size) {
 	return size >= CSTRING_BSTRING_SIZE;
 }
 
-
 //@func bstring_from
 //@desc preffered method to init `bstring`
 //@return new `bstring` struct
 static inline bstring bstring_from(const char* str) {
+	if (str == NULL) return BSTRING_EMPTY;
 	if (bstring_is_full(strlen(str))) return BSTRING_EMPTY;
 	bstring builder = { .size = strlen(str) };
 	strncat(builder.data, str, builder.size);
 	return builder;
 }
 
+//@func bstring_duplicate
+//@description creates a copy of `str` with `str.size` characters 
+static inline bstring bstring_duplicate(bstring* builder) {
+	if (builder == NULL) return BSTRING_EMPTY;
+	if (builder->size == 0) return BSTRING_EMPTY;
+	bstring new_builder;
+	new_builder.size = builder->size;
+	strncpy(new_builder.data, builder->data, builder->size);
+	new_builder.data[builder->size] = '\0';
+	return new_builder;
+}
+
 //@func bstring_concat
 //@desc copies `str` data into `builder`
 //@return error code `CSTRING_ERROR_NOT_ENOUGH_SPACE`
 static inline char bstring_concat(bstring* builder, const vstring* str) {
+	if (builder == NULL) return CSTRING_ERROR_NOT_ENOUGH_SPACE;
+	if (str == NULL) return CSTRING_ERROR_NOT_ENOUGH_SPACE;
 	if (bstring_is_full(builder->size + str->size)) return CSTRING_ERROR_NOT_ENOUGH_SPACE;
 	strncat(builder->data, str->data, str->size);
 	builder->size += str->size;
