@@ -3,6 +3,8 @@
 // Official Repo: https://github.com/Xaxurro/cstring
 // check it out to report bugs, or to see examples under `tests/`
 
+#define CSTRING_VERSION "v0.1"
+
 #pragma once
 #include <string.h>
 
@@ -77,6 +79,27 @@ static inline char vstring_get_char(const vstring* str, const size_t i) {
 	if (str == NULL) return '\0';
 	if (i >= str->size) return '\0';
 	return str->data[i];
+}
+
+//@function vstring_count
+//@type HELPER
+//@return count of `search` within `str`
+//@return 0 if search.size > str.size
+static inline size_t vstring_count(const vstring* str, const vstring* search) {
+	if (str == NULL || str->size == 0) return 0;
+	if (search == NULL || search->size == 0) return 0;
+	if (search->size > str->size) return 0;
+	size_t count = 0;
+	for (size_t i = 0; i < str->size; i++) {
+		if (vstring_get_char(str, i) == vstring_get_char(search, 0)) {
+			bool found = true;
+			if (search->size > 1) for (size_t j = 1; j < search->size; j++)
+				if (vstring_get_char(str, i+j) != vstring_get_char(search, j))
+					found = false;
+			if (found) count++;
+		}
+	}
+	return count;
 }
 
 //@func vstring_remove_left
@@ -182,7 +205,7 @@ static inline bool vstring_has_suffix(vstring* str, vstring* suffix) {
 	return true;
 }
 
-//@func vstring_find
+//@func vstring_find_first
 //@return position of the first ocurrence of `search` inside of `str`
 //@return `CSTRING_ERROR_NOT_FOUND` if can't find it
 static inline size_t vstring_find_first(vstring* str, vstring* search) {
@@ -202,6 +225,62 @@ static inline size_t vstring_find_first(vstring* str, vstring* search) {
 		}
 	}
 	return CSTRING_ERROR_NOT_FOUND;
+}
+
+//@func vstring_find_first_after
+//@return position of the first ocurrence of `search` inside of `str` after `after` characters (Inclusive)
+//@return `CSTRING_ERROR_NOT_FOUND` if can't find it
+static inline size_t vstring_find_first_after(vstring* str, vstring* search, size_t after) {
+	if (search == NULL || search->size == 0) return 0;
+	if (str == NULL || str->size == 0) return CSTRING_ERROR_NOT_FOUND;
+	if (search->size > str->size) return CSTRING_ERROR_NOT_FOUND;
+	if (after >= str->size) return CSTRING_ERROR_NOT_FOUND;
+	for (size_t i = after; i < str->size; i++) {
+		if (str->data[i] == search->data[0]) {
+			if (search->size == 1) return i;
+			bool is_valid = true;
+			for (size_t search_i = 0; search_i < search->size; search_i++) 
+				if (str->data[i + search_i] != search->data[search_i]) {
+					is_valid = false;
+					break;
+				}
+			if (is_valid) return i;
+		}
+	}
+	return CSTRING_ERROR_NOT_FOUND;
+}
+
+//@func vstring_split
+//@desc Stores splitted chunks of `str` on `output`
+//@arg delimeter: Delimeter to split `str`
+//@arg output: Array where the splitted strings are stored
+//@arg output_items: Size of `output`
+//@return exit code
+//@return 1 if delimeter.size > str.size
+static inline size_t vstring_split(vstring* str, vstring* delimeter, vstring* output, size_t output_items) {
+	if (delimeter == NULL || delimeter->size == 0) return 1;
+	if (str == NULL || str->size == 0) return 1;
+	if (output_items == 0) return 1;
+	if (delimeter->size >= str->size) {
+		output[0] = vstring_duplicate(str);
+		return 0;
+	}
+	size_t output_index = 0;
+	size_t start = 0;
+	size_t finish = 0;
+	while (finish != CSTRING_ERROR_NOT_FOUND && finish < str->size) {
+		finish = vstring_find_first_after(str, delimeter, start);
+		if (finish == CSTRING_ERROR_NOT_FOUND) continue;
+		if (start == finish) {
+			start = finish;
+			continue;
+		}
+		output[output_index] = vstring_copy_after(str, start, finish - start);
+		output_index++;
+		if (output_index == output_items) break;
+		start = finish + delimeter->size;
+	}
+	return 0;
 }
 
 //@func bstring_is_full
