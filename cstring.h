@@ -8,6 +8,8 @@
 #pragma once
 #include <string.h>
 
+// Stands for "VString Format", used in printf to print a `vstring`, example: printf(VSF, (int)vstring->size, vstring->data)
+#define VSF				"%.*s"
 #define VSTRING_EMPTY			(vstring) { .data = "", .size = 0 }
 #define BSTRING_EMPTY			(bstring) { .data = "", .size = 0 }
 #define CSTRING_ERROR_NOT_FOUND		((size_t) - 1)
@@ -122,57 +124,49 @@ static inline void vstring_remove_right(vstring* str, size_t size) {
 }
 
 //@func vstring_duplicate
-//@description creates a copy of `str` with `str.size` characters 
+//@description creates a copy of `str` in the same address
 static inline vstring vstring_duplicate(vstring* str) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (str->size == 0) return VSTRING_EMPTY;
-	char new_str[str->size];
-	strncpy(new_str, str->data, str->size);
 	return (vstring) {
-		.data = new_str,
+		.data = str->data,
 		.size = str->size
 	};
 }
 
 //@func vstring_copy_left
-//@description creates a copy with `size` characters from the left of `str`
+//@description Creates a new `vstring` on the same address with a new independent size
 static inline vstring vstring_copy_left(vstring* str, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (size > str->size) size = str->size;
 	if (str->size == 0 || size == 0) return VSTRING_EMPTY;
-	char new_str[str->size];
-	strncpy(new_str, str->data, str->size);
 	return (vstring) {
-		.data = new_str,
+		.data = str->data,
 		.size = size
 	};
 }
 
 //@func vstring_copy_right
-//@description creates a copy with `size` characters from the right of `str`
+//@description Creates a new `vstring` on the same address with a new independent size the begins at the right of `str`
 static inline vstring vstring_copy_right(vstring* str, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (size > str->size) size = str->size;
 	if (str->size == 0 || size == 0) return VSTRING_EMPTY;
-	char new_str[str->size];
-	strncpy(new_str, str->data + str->size - size, str->size);
 	return (vstring) {
-		.data = new_str,
+		.data = str->data + str->size - size,
 		.size = size
 	};
 }
 
 //@func vstring_copy_left
-//@description creates a copy of `str` with `size` characters after `start` characters (exclusive)
+//@description Creates a new `vstring` on the same address with a new independent size the begins at `start` and with `size` size
 //@return `VSTRING_EMPTY` `str->size` or `size` == 0, also if `start` == `str->size`
 static inline vstring vstring_copy_after(vstring* str, size_t start, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (str->size == 0 || size == 0 || start >= str->size) return VSTRING_EMPTY;
 	if (start + size > str->size) size = str->size - start;
-	char new_str[str->size];
-	strncpy(new_str, str->data + start, size);
 	return (vstring) {
-		.data = new_str,
+		.data = str->data + start,
 		.size = size
 	};
 }
@@ -231,8 +225,8 @@ static inline size_t vstring_find_first(vstring* str, vstring* search) {
 //@return position of the first ocurrence of `search` inside of `str` after `after` characters (Inclusive)
 //@return `CSTRING_ERROR_NOT_FOUND` if can't find it
 static inline size_t vstring_find_first_after(vstring* str, vstring* search, size_t after) {
-	if (search == NULL || search->size == 0) return 0;
 	if (str == NULL || str->size == 0) return CSTRING_ERROR_NOT_FOUND;
+	if (search == NULL || search->size == 0) return 0;
 	if (search->size > str->size) return CSTRING_ERROR_NOT_FOUND;
 	if (after >= str->size) return CSTRING_ERROR_NOT_FOUND;
 	for (size_t i = after; i < str->size; i++) {
@@ -260,26 +254,28 @@ static inline size_t vstring_find_first_after(vstring* str, vstring* search, siz
 static inline size_t vstring_split(vstring* str, vstring* delimeter, vstring* output, size_t output_items) {
 	if (delimeter == NULL || delimeter->size == 0) return 1;
 	if (str == NULL || str->size == 0) return 1;
+	if (output == NULL) return 1;
 	if (output_items == 0) return 1;
 	if (delimeter->size >= str->size) {
 		output[0] = vstring_duplicate(str);
 		return 0;
 	}
+	vstring str_copy = vstring_duplicate(str);
 	size_t output_index = 0;
-	size_t start = 0;
 	size_t finish = 0;
-	while (finish != CSTRING_ERROR_NOT_FOUND && finish < str->size) {
-		finish = vstring_find_first_after(str, delimeter, start);
+	while (finish != CSTRING_ERROR_NOT_FOUND && output_index < output_items) {
+		finish = vstring_find_first(&str_copy, delimeter);
 		if (finish == CSTRING_ERROR_NOT_FOUND) continue;
-		if (start == finish) {
-			start = finish;
+		if (finish == 0) {
+			vstring_remove_left(&str_copy, delimeter->size);
 			continue;
 		}
-		output[output_index] = vstring_copy_after(str, start, finish - start);
+		output[output_index] = vstring_copy_left(&str_copy, finish);
+		vstring_remove_left(&str_copy, finish + delimeter->size);
 		output_index++;
-		if (output_index == output_items) break;
-		start = finish + delimeter->size;
 	}
+	if (output_index == output_items - 1)
+		output[output_index] = vstring_copy_left(&str_copy, str_copy.size);
 	return 0;
 }
 
