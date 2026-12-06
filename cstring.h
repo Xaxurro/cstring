@@ -125,7 +125,7 @@ static inline void vstring_remove_right(vstring* str, size_t size) {
 
 //@func vstring_duplicate
 //@description creates a copy of `str` in the same address
-static inline vstring vstring_duplicate(vstring* str) {
+static inline vstring vstring_duplicate(const vstring* str) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (str->size == 0) return VSTRING_EMPTY;
 	return (vstring) {
@@ -136,7 +136,7 @@ static inline vstring vstring_duplicate(vstring* str) {
 
 //@func vstring_copy_left
 //@description Creates a new `vstring` on the same address with a new independent size
-static inline vstring vstring_copy_left(vstring* str, size_t size) {
+static inline vstring vstring_copy_left(const vstring* str, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (size > str->size) size = str->size;
 	if (str->size == 0 || size == 0) return VSTRING_EMPTY;
@@ -148,7 +148,7 @@ static inline vstring vstring_copy_left(vstring* str, size_t size) {
 
 //@func vstring_copy_right
 //@description Creates a new `vstring` on the same address with a new independent size the begins at the right of `str`
-static inline vstring vstring_copy_right(vstring* str, size_t size) {
+static inline vstring vstring_copy_right(const vstring* str, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (size > str->size) size = str->size;
 	if (str->size == 0 || size == 0) return VSTRING_EMPTY;
@@ -161,7 +161,7 @@ static inline vstring vstring_copy_right(vstring* str, size_t size) {
 //@func vstring_copy_left
 //@description Creates a new `vstring` on the same address with a new independent size the begins at `start` and with `size` size
 //@return `VSTRING_EMPTY` `str->size` or `size` == 0, also if `start` == `str->size`
-static inline vstring vstring_copy_after(vstring* str, size_t start, size_t size) {
+static inline vstring vstring_copy_after(const vstring* str, size_t start, size_t size) {
 	if (str == NULL) return VSTRING_EMPTY;
 	if (str->size == 0 || size == 0 || start >= str->size) return VSTRING_EMPTY;
 	if (start + size > str->size) size = str->size - start;
@@ -189,7 +189,7 @@ static inline bool vstring_has_prefix(const vstring* str, const vstring* prefix)
 //@desc checks if `str` ends with `suffix`, doesn't considers \0 a character and NULL as ""
 //@return `true` if match
 //@return `false` if mismatch
-static inline bool vstring_has_suffix(vstring* str, vstring* suffix) {
+static inline bool vstring_has_suffix(const vstring* str, const vstring* suffix) {
 	if (suffix == NULL || suffix->size == 0) return true;
 	if (str == NULL || str->size == 0) return false;
 	if (suffix->size > str->size) return false;
@@ -202,7 +202,7 @@ static inline bool vstring_has_suffix(vstring* str, vstring* suffix) {
 //@func vstring_find_first
 //@return position of the first ocurrence of `search` inside of `str`
 //@return `CSTRING_ERROR_NOT_FOUND` if can't find it
-static inline size_t vstring_find_first(vstring* str, vstring* search) {
+static inline size_t vstring_find_first(const vstring* str, const vstring* search) {
 	if (search == NULL || search->size == 0) return 0;
 	if (str == NULL || str->size == 0) return CSTRING_ERROR_NOT_FOUND;
 	if (search->size > str->size) return CSTRING_ERROR_NOT_FOUND;
@@ -224,7 +224,7 @@ static inline size_t vstring_find_first(vstring* str, vstring* search) {
 //@func vstring_find_first_after
 //@return position of the first ocurrence of `search` inside of `str` after `after` characters (Inclusive)
 //@return `CSTRING_ERROR_NOT_FOUND` if can't find it
-static inline size_t vstring_find_first_after(vstring* str, vstring* search, size_t after) {
+static inline size_t vstring_find_first_after(const vstring* str, const vstring* search, size_t after) {
 	if (str == NULL || str->size == 0) return CSTRING_ERROR_NOT_FOUND;
 	if (search == NULL || search->size == 0) return 0;
 	if (search->size > str->size) return CSTRING_ERROR_NOT_FOUND;
@@ -251,7 +251,7 @@ static inline size_t vstring_find_first_after(vstring* str, vstring* search, siz
 //@arg output_items: Size of `output`
 //@return exit code
 //@return 1 if delimeter.size > str.size
-static inline size_t vstring_split(vstring* str, vstring* delimeter, vstring* output, size_t output_items) {
+static inline size_t vstring_split(const vstring* str, const vstring* delimeter, vstring* output, size_t output_items) {
 	if (delimeter == NULL || delimeter->size == 0) return 1;
 	if (str == NULL || str->size == 0) return 1;
 	if (output == NULL) return 1;
