@@ -19,11 +19,11 @@ int main(void) {
 	assert(vstring_find_first_after(&str_original, &str_no_match, 0) == CSTRING_ERROR_NOT_FOUND);
 
 	// Empty String
-	assert(vstring_find_first_after(&str_original, &str_empty, 0) == 0);
-	assert(vstring_find_first_after(&str_empty, &str_original, 0) == CSTRING_ERROR_NOT_FOUND);
+	assert(vstring_find_first_after(&str_original, &str_empty, 0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first_after(&str_empty, &str_original, 0) == CSTRING_ERROR_EMPTY);
 
 	// NULL
-	assert(vstring_find_first_after(NULL, NULL, 0) == CSTRING_ERROR_NOT_FOUND);
-	assert(vstring_find_first_after(&str_original, NULL, 0) == 0);
-	assert(vstring_find_first_after(NULL, &str_match, 0) == CSTRING_ERROR_NOT_FOUND);
+	assert(vstring_find_first_after(NULL, NULL, 0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first_after(&str_original, NULL, 0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first_after(NULL, &str_match, 0) == CSTRING_ERROR_EMPTY);
 }

@@ -12,18 +12,20 @@
 #pragma once
 #include <string.h>
 
+typedef size_t cstring_error;
+
 // Stands for "VString Format", used in printf to print a `vstring`, example: printf(VSF, (int)vstring->size, vstring->data)
 #define VSF				"%.*s"
 #define VSTRING_EMPTY			(vstring) { .data = "", .size = 0 }
 #define BSTRING_EMPTY			(bstring) { .data = "", .size = 0 }
 #define CSTRING_EXIT_FAILURE		1
 #define CSTRING_EXIT_SUCCESS		0
-#define CSTRING_ERROR_ARRAY_FULL	((size_t) - 6)
-#define CSTRING_ERROR_ARRAY_NULL	((size_t) - 5)
-#define CSTRING_ERROR_OUT_OF_SPACE	((size_t) - 4)
-#define CSTRING_ERROR_OUT_OF_BOUNDS	((size_t) - 3)
-#define CSTRING_ERROR_EMPTY		((size_t) - 2)
-#define CSTRING_ERROR_NOT_FOUND		((size_t) - 1)
+#define CSTRING_ERROR_ARRAY_FULL	((cstring_error) - 6)
+#define CSTRING_ERROR_ARRAY_NULL	((cstring_error) - 5)
+#define CSTRING_ERROR_OUT_OF_SPACE	((cstring_error) - 4)
+#define CSTRING_ERROR_OUT_OF_BOUNDS	((cstring_error) - 3)
+#define CSTRING_ERROR_EMPTY		((cstring_error) - 2)
+#define CSTRING_ERROR_NOT_FOUND		((cstring_error) - 1)
 
 //@struct vstring
 //@desc string in memory self aware of it's size through `size`, should only be modifiable through `vstring_*` functions
@@ -92,6 +94,10 @@ static inline char vstring_get_char(const vstring* str, const size_t i);
 //@return 0 if search.size > str.size
 static inline size_t vstring_count(const vstring* str, const vstring* search);
 
+//@func vstring_to_cstr
+//@description puts the contents of `str` onto `cstr`
+static inline size_t vstring_to_cstr(vstring* str, char* cstr, size_t cstr_size);
+
 //@func vstring_remove_left
 //@description removes `size` characters from the left of `str`, if can't trim it does nothing
 static inline void vstring_remove_left(vstring* str, size_t size);
@@ -131,7 +137,7 @@ static inline bool vstring_has_suffix(const vstring* str, const vstring* suffix)
 
 //@func vstring_find_first
 //@return position of the first ocurrence of `search` inside of `str`
-//@return `cstring_error_not_found` if can't find it
+//@return `CSTRING_ERROR_NOT_FOUND` if can't find it
 static inline size_t vstring_find_first(const vstring* str, const vstring* search);
 
 //@func vstring_find_first_after
@@ -146,7 +152,7 @@ static inline size_t vstring_find_first_after(const vstring* str, const vstring*
 //@arg output_items: Size of `output`
 //@return exit code
 //@return 1 if delimeter.size > str.size
-static inline size_t vstring_split(const vstring* str, const vstring* delimeter, vstring output[], size_t output_items);
+static inline cstring_error vstring_split(const vstring* str, const vstring* delimeter, vstring output[], size_t output_items);
 
 
 //@func bstring_is_empty
@@ -174,7 +180,7 @@ static inline bstring bstring_duplicate(bstring* builder);
 //@func bstring_concat
 //@desc copies `str` data into `builder`
 //@return exit code
-static inline size_t bstring_concat(bstring* builder, const vstring* str);
+static inline cstring_error bstring_concat(bstring* builder, const vstring* str);
 
 //@func bstring_join
 //@param str: array of `vstring`s
@@ -182,7 +188,7 @@ static inline size_t bstring_concat(bstring* builder, const vstring* str);
 //@param separator: `vstring` to put in the middle of `str` value
 //@desc copies `str` data into `builder`
 //@return error code `CSTRING_ERROR_NOT_ENOUGH_SPACE`
-static inline size_t bstring_join(bstring* builder, const vstring str[], const size_t str_count, const vstring* separator);
+static inline cstring_error bstring_join(bstring* builder, const vstring str[], const size_t str_count, const vstring* separator);
 
 static inline size_t vstring_compare_unchecked(const vstring* a, const vstring* b) {
 	if (a->size != b->size)
@@ -240,6 +246,20 @@ static inline size_t vstring_count(const vstring* str, const vstring* search) {
 	return vstring_count_unchecked(str, search);
 }
 
+static inline void vstring_to_cstr_unchecked(vstring* str, char* cstr) {
+	for (size_t i = 0; i < str->size; i++) {
+		cstr[i] = vstring_get_char_unchecked(str, i);
+	}
+	cstr[str->size] = '\0';
+}
+static inline cstring_error vstring_to_cstr(vstring* str, char* cstr, size_t cstr_size) {
+	if (vstring_is_empty(str)) return CSTRING_ERROR_EMPTY;
+	if (cstr_size == 0) return CSTRING_ERROR_EMPTY;
+	if (str->size >= cstr_size) return CSTRING_ERROR_ARRAY_FULL;
+	vstring_to_cstr_unchecked(str, cstr);
+	return CSTRING_EXIT_SUCCESS;
+}
+
 static inline void vstring_remove_left_unchecked(vstring* str, size_t size) {
 	str->size -= size;
 	str->data += size;
@@ -247,7 +267,7 @@ static inline void vstring_remove_left_unchecked(vstring* str, size_t size) {
 static inline void vstring_remove_left(vstring* str, size_t size) {
 	if (vstring_is_empty(str)) return;
 	if (size > str->size) size = str->size;
-	vstring_remove_left(str, size);
+	vstring_remove_left_unchecked(str, size);
 }
 
 static inline void vstring_remove_right_unchecked(vstring* str, size_t size) {
@@ -377,7 +397,7 @@ static inline size_t vstring_find_first_after(const vstring* str, const vstring*
 	return vstring_find_first_after_unchecked(str, search, after);
 }
 
-static inline size_t vstring_split_unchecked(const vstring* str, const vstring delimeter[], vstring* output, size_t output_items) {
+static inline void vstring_split_unchecked(const vstring* str, const vstring delimeter[], vstring* output, size_t output_items) {
 	vstring str_copy = vstring_duplicate_unchecked(str);
 	size_t output_index = 0;
 	size_t finish = 0;
@@ -394,9 +414,8 @@ static inline size_t vstring_split_unchecked(const vstring* str, const vstring d
 	}
 	if (output_index == output_items - 1)
 		output[output_index] = vstring_copy_left_unchecked(&str_copy, str_copy.size);
-	return CSTRING_EXIT_SUCCESS;
 }
-static inline size_t vstring_split(const vstring* str, const vstring* delimeter, vstring output[], size_t output_items) {
+static inline cstring_error vstring_split(const vstring* str, const vstring* delimeter, vstring output[], size_t output_items) {
 	if (vstring_is_empty(delimeter)) return CSTRING_ERROR_EMPTY;
 	if (vstring_is_empty(str)) return CSTRING_ERROR_EMPTY;
 	if (output == NULL) return CSTRING_ERROR_ARRAY_NULL;
@@ -405,7 +424,8 @@ static inline size_t vstring_split(const vstring* str, const vstring* delimeter,
 		output[0] = vstring_duplicate_unchecked(str);
 		return CSTRING_ERROR_NOT_FOUND;
 	}
-	return vstring_split_unchecked(str, delimeter, output, output_items);
+	vstring_split_unchecked(str, delimeter, output, output_items);
+	return CSTRING_EXIT_SUCCESS;
 }
 
 
@@ -436,7 +456,7 @@ static inline void bstring_concat_unchecked(bstring* builder, const vstring* str
 	strncat(builder->data, str->data, str->size);
 	builder->size += str->size;
 }
-static inline size_t bstring_concat(bstring* builder, const vstring* str) {
+static inline cstring_error bstring_concat(bstring* builder, const vstring* str) {
 	if (bstring_is_empty(builder)) return CSTRING_ERROR_EMPTY;
 	if (vstring_is_empty(str)) return CSTRING_ERROR_EMPTY;
 	if (bstring_is_full(builder->size + str->size)) return CSTRING_ERROR_OUT_OF_SPACE;
@@ -450,7 +470,7 @@ static inline void bstring_join_unchecked(bstring* builder, const vstring str[],
 		bstring_concat(builder, &str[i]);
 	}
 }
-static inline size_t bstring_join(bstring* builder, const vstring str[], const size_t str_count, const vstring* separator) {
+static inline cstring_error bstring_join(bstring* builder, const vstring str[], const size_t str_count, const vstring* separator) {
 	if (bstring_is_empty(builder)) return CSTRING_ERROR_EMPTY;
 	if (str == NULL) return CSTRING_ERROR_ARRAY_NULL;
 	if (str_count == 0) return CSTRING_ERROR_ARRAY_FULL;

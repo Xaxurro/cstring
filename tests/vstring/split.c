@@ -49,12 +49,12 @@ int main(void) {
 		assert(vstring_compare(&output[i], &output_correct[i]) == 0);
 
 	//Null
-	assert(vstring_split(NULL, NULL,	NULL,	0) == 1);
-	assert(vstring_split(&str, NULL,	NULL,	0) == 1);
-	assert(vstring_split(NULL, &delimeter,	NULL,	0) == 1);
-	assert(vstring_split(&str, &delimeter,	NULL,	0) == 1);
-	assert(vstring_split(NULL, NULL,	output,	0) == 1);
-	assert(vstring_split(&str, NULL,	output,	0) == 1);
-	assert(vstring_split(NULL, &delimeter,	output,	0) == 1);
-	assert(vstring_split(&str, &delimeter,	output,	0) == 1);
+	assert(vstring_split(NULL, NULL,	NULL,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(&str, NULL,	NULL,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(NULL, &delimeter,	NULL,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(&str, &delimeter,	NULL,	0) == CSTRING_ERROR_ARRAY_NULL);
+	assert(vstring_split(NULL, NULL,	output,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(&str, NULL,	output,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(NULL, &delimeter,	output,	0) == CSTRING_ERROR_EMPTY);
+	assert(vstring_split(&str, &delimeter,	output,	0) == CSTRING_ERROR_ARRAY_FULL);
 }

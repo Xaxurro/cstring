@@ -16,11 +16,11 @@ int main(void) {
 	assert(vstring_find_first(&str_original, &str_no_match) == CSTRING_ERROR_NOT_FOUND);
 
 	// Empty String
-	assert(vstring_find_first(&str_original, &str_empty) == 0);
-	assert(vstring_find_first(&str_empty, &str_original) == CSTRING_ERROR_NOT_FOUND);
+	assert(vstring_find_first(&str_original, &str_empty) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first(&str_empty, &str_original) == CSTRING_ERROR_EMPTY);
 
 	// NULL
-	assert(vstring_find_first(NULL, NULL) == 0);
-	assert(vstring_find_first(&str_original, NULL) == 0);
-	assert(vstring_find_first(NULL, &str_match) == CSTRING_ERROR_NOT_FOUND);
+	assert(vstring_find_first(NULL, NULL) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first(&str_original, NULL) == CSTRING_ERROR_EMPTY);
+	assert(vstring_find_first(NULL, &str_match) == CSTRING_ERROR_EMPTY);
 }
