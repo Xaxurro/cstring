@@ -20,12 +20,13 @@ typedef size_t cstring_error;
 #define BSTRING_EMPTY			(bstring) { .data = "", .size = 0 }
 #define CSTRING_EXIT_FAILURE		1
 #define CSTRING_EXIT_SUCCESS		0
-#define CSTRING_ERROR_ARRAY_FULL	((cstring_error) - 6)
-#define CSTRING_ERROR_ARRAY_NULL	((cstring_error) - 5)
-#define CSTRING_ERROR_OUT_OF_SPACE	((cstring_error) - 4)
-#define CSTRING_ERROR_OUT_OF_BOUNDS	((cstring_error) - 3)
-#define CSTRING_ERROR_EMPTY		((cstring_error) - 2)
-#define CSTRING_ERROR_NOT_FOUND		((cstring_error) - 1)
+#define CSTRING_ERROR_ARRAY_FULL	((cstring_error) - 7)
+#define CSTRING_ERROR_ARRAY_NULL	((cstring_error) - 6)
+#define CSTRING_ERROR_OUT_OF_SPACE	((cstring_error) - 5)
+#define CSTRING_ERROR_OUT_OF_BOUNDS	((cstring_error) - 4)
+#define CSTRING_ERROR_NOT_FOUND		((cstring_error) - 3)
+#define CSTRING_ERROR_EMPTY_OUTPUT	((cstring_error) - 2)
+#define CSTRING_ERROR_EMPTY		((cstring_error) - 1)
 
 //@struct vstring
 //@desc string in memory self aware of it's size through `size`, should only be modifiable through `vstring_*` functions
@@ -397,7 +398,7 @@ static inline size_t vstring_find_first_after(const vstring* str, const vstring*
 	return vstring_find_first_after_unchecked(str, search, after);
 }
 
-static inline void vstring_split_unchecked(const vstring* str, const vstring delimeter[], vstring* output, size_t output_items) {
+static inline cstring_error vstring_split_unchecked(const vstring* str, const vstring delimeter[], vstring* output, size_t output_items) {
 	vstring str_copy = vstring_duplicate_unchecked(str);
 	size_t output_index = 0;
 	size_t finish = 0;
@@ -412,8 +413,10 @@ static inline void vstring_split_unchecked(const vstring* str, const vstring del
 		vstring_remove_left_unchecked(&str_copy, finish + delimeter->size);
 		output_index++;
 	}
+	if (output_index == 0) return CSTRING_ERROR_EMPTY_OUTPUT;
 	if (output_index == output_items - 1)
 		output[output_index] = vstring_copy_left_unchecked(&str_copy, str_copy.size);
+	return CSTRING_EXIT_SUCCESS;
 }
 static inline cstring_error vstring_split(const vstring* str, const vstring* delimeter, vstring output[], size_t output_items) {
 	if (vstring_is_empty(delimeter)) return CSTRING_ERROR_EMPTY;
@@ -424,8 +427,7 @@ static inline cstring_error vstring_split(const vstring* str, const vstring* del
 		output[0] = vstring_duplicate_unchecked(str);
 		return CSTRING_ERROR_NOT_FOUND;
 	}
-	vstring_split_unchecked(str, delimeter, output, output_items);
-	return CSTRING_EXIT_SUCCESS;
+	return vstring_split_unchecked(str, delimeter, output, output_items);
 }
 
 
